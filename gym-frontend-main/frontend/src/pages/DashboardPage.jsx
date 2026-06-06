@@ -240,16 +240,17 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        {/* This Week & Progress */}
+        This Week & Progress
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* This Week */}
           <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50">
+            {/* commented area */}
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <Calendar className="w-5 h-5 text-blue-400" />
                 <h2 className="text-xl font-bold text-white">This Week</h2>
               </div>
-              <span className="text-slate-400 text-sm">3/7 completed</span>
+              <span className="text-slate-400 text-sm">0/4 completed</span>
             </div>
 
             {/* Day Selector */}
@@ -257,50 +258,66 @@ const DashboardPage = () => {
               {weekDays.map((day, index) => (
                 <button
                   key={index}
-                  onClick={() => setSelectedDay(day)}
+                  onClick={() => setSelectedDay(day.label)}
                   className={`flex-1 py-2 rounded-lg font-medium transition-colors ${
-                    selectedDay === day || (index === 3 && selectedDay === 'T')
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-slate-700/50 text-slate-400 hover:bg-slate-700'
+                    day.label === today
+                      ? "bg-red-500 text-white"
+                      : selectedDay === day.label
+                        ? "bg-blue-500 text-white"
+                        : "bg-slate-700/50 text-slate-400 hover:bg-slate-700"
                   }`}
                 >
-                  {day}
+                  {day.key}
                 </button>
               ))}
             </div>
 
             {/* Workout List */}
             <div className="space-y-3">
-              {weekWorkouts.map((workout, index) => (
+              {workout?.[selectedDay]?.map((exercise, index) => (
                 <div
                   key={index}
                   className={`flex items-center justify-between p-4 rounded-xl transition-colors ${
-                    workout.today 
-                      ? 'bg-blue-500/10 border border-blue-500/30' 
-                      : 'bg-slate-700/30'
+                    workout.today
+                      ? "bg-blue-500/10 border border-blue-500/30"
+                      : "bg-slate-700/30"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                      workout.completed 
-                        ? 'bg-blue-500' 
-                        : 'border-2 border-slate-600'
-                    }`}>
-                      {workout.completed && (
-                        <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    <div
+                    // className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                    //   workout.completed
+                    //     ? "bg-blue-500"
+                    //     : "border-2 border-slate-600"
+                    // }`}
+                    >
+                      {/* {workout.completed && (
+                        <svg
+                          className="w-4 h-4 text-white"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
                         </svg>
-                      )}
+                      )} */}
                     </div>
-                    <span className="text-white font-medium">{workout.name}</span>
+                    <span className="text-white font-medium">{exercise}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-400 text-sm">{workout.day}</span>
-                    {workout.today && (
+                    {/* <span className="text-slate-400 text-sm">
+                      {workout.day}
+                    </span> */}
+                    {/* {workout.today && (
                       <span className="px-2 py-1 bg-blue-500 text-white text-xs rounded-md font-medium">
                         TODAY
                       </span>
-                    )}
+                    )} */}
                   </div>
                 </div>
               ))}

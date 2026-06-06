@@ -80,7 +80,7 @@ export default function SetupProfilePage() {
           profileCompleted: true
         }));
         
-        navigate('/dashboard');
+        navigate('/dashboard', { state: { workout: data.plan } });
       } else {
         setError(data.message || 'Failed to save profile');
       }

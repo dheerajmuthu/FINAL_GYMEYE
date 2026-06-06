@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { lazy } from "react";
 import { Suspense } from "react";
 import { useLocation } from "react-router-dom";
+import exerciseDemos from "../assets/demo.jsx";
 import {
   ArrowLeft,
   Camera,
@@ -13,6 +14,7 @@ import {
   AlertTriangle,
   Play,
   ChevronDown,
+  Eye,
 } from "lucide-react";
 
 const HammerCurlTracker = lazy(
@@ -666,6 +668,17 @@ const LiveWorkoutPage = () => {
                           ? `${exercise.reps} reps`
                           : exercise.time}
                       </div>
+                    </div>
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const url = exerciseDemos[exercise.name];
+                        if (url) window.open(url, "_blank", "noopener,noreferrer");
+                      }}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors bg-slate-700 text-slate-400 hover:bg-blue-500/30 hover:text-blue-400"
+                      title={`Watch ${exercise.name} demo`}
+                    >
+                      <Eye className="w-4 h-4" />
                     </div>
                   </button>
                 ))}

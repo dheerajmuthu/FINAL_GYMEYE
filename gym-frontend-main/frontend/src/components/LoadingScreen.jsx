@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Dumbbell } from 'lucide-react';
 
 const LoadingScreen = ({ onComplete }) => {
-  const [progress, setProgress] = useState(0);
+  // eslint-disable-next-line no-unused-vars
+  const [, setProgress] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {

@@ -65,7 +65,7 @@ const ProfilePage = () => {
             height: data.data.height || '',
             weight: data.data.weight || '',
             targetWeight: data.data.targetWeight || '',
-            goal: data.data.goal || ''
+            goal: data.data.goal || data.data.fitnessGoal || ''
           });
         }
       } catch (error) {

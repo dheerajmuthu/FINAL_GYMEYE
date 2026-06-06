@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect } from "react";
 import PoseDetector from "../module/PoseDetector";
 
 export default function ChestFlyTracker({ onFeedbackChange, onRepCount }) {
@@ -11,9 +11,7 @@ export default function ChestFlyTracker({ onFeedbackChange, onRepCount }) {
   const badFrames = useRef(0);
   const goodFrames = useRef(0);
   const currentMsg = useRef("");
-  const lastSentMsg = useRef("");
-  
-  const [feedbackMessage, setFeedbackMessage] = useState("");
+
   
   // Track previous count to detect completed reps
   const prevRcount = useRef(0);
@@ -116,7 +114,6 @@ export default function ChestFlyTracker({ onFeedbackChange, onRepCount }) {
 
             if (badFrames.current >= requiredFrames) {
               currentMsg.current = newMsg;
-              setFeedbackMessage(newMsg);
               if (onFeedbackChange) onFeedbackChange(newMsg);
             }
           } else {
@@ -125,7 +122,6 @@ export default function ChestFlyTracker({ onFeedbackChange, onRepCount }) {
 
             if (goodFrames.current >= requiredFrames) {
               currentMsg.current = "";
-              setFeedbackMessage("");
               if (onFeedbackChange) onFeedbackChange("");
             }
           }

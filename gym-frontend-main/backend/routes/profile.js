@@ -1,6 +1,6 @@
 import express from 'express';
 import { body } from 'express-validator';
-import { setupProfile, getProfile, updateProfile, deleteProfile } from '../controllers/profileController.js';
+import { setupProfile, getProfile, updateProfile, deleteProfile, generateReport} from '../controllers/profileController.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -21,5 +21,5 @@ router.post('/setup', protect, profileValidation, setupProfile);
 router.get('/', protect, getProfile);
 router.put('/', protect, updateProfile);
 router.delete('/', protect, deleteProfile);
-
+router.get('/report', protect, generateReport);
 export default router;

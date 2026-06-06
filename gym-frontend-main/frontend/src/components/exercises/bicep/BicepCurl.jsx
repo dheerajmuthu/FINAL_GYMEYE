@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect } from "react";
 import PoseDetector from "../module/PoseDetector";
 
 export default function BicepCurlTracker({ onFeedbackChange, onRepCount }) {
@@ -14,7 +14,7 @@ export default function BicepCurlTracker({ onFeedbackChange, onRepCount }) {
   const goodFrames = useRef(0);
   const currentMsg = useRef("");
   
-  const [feedbackMessage, setFeedbackMessage] = useState("");
+
   
   // Track previous counts to detect when both arms complete a rep
   const prevRcount = useRef(0);
@@ -84,7 +84,6 @@ export default function BicepCurlTracker({ onFeedbackChange, onRepCount }) {
 
             if (badFrames.current >= requiredFrames) {
               currentMsg.current = newMsg;
-              setFeedbackMessage(newMsg);
               if (onFeedbackChange) onFeedbackChange(newMsg);
             }
           } else {
@@ -93,7 +92,6 @@ export default function BicepCurlTracker({ onFeedbackChange, onRepCount }) {
 
             if (goodFrames.current >= requiredFrames) {
               currentMsg.current = "";
-              setFeedbackMessage("");
               if (onFeedbackChange) onFeedbackChange("");
             }
           }

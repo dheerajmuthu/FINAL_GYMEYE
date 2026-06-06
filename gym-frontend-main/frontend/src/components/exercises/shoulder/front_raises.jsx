@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect } from "react";
 import PoseDetector from "../module/PoseDetector";
 
 export default function FrontRaiseTracker({ onFeedbackChange, onRepCount }) {
@@ -12,7 +12,7 @@ export default function FrontRaiseTracker({ onFeedbackChange, onRepCount }) {
   const goodFrames = useRef(0);
   const currentMsg = useRef("");
   
-  const [feedbackMessage, setFeedbackMessage] = useState("");
+
   
   // Track previous count to detect completed reps
   const prevRcount = useRef(0);

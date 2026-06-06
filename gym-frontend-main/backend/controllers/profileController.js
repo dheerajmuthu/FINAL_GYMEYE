@@ -1,5 +1,7 @@
 import { validationResult } from 'express-validator';
 import User from '../models/User.js';
+import Workout from "../models/Exercise.js";
+import axios from "axios";
 
 // @desc    Setup user profile
 // @route   POST /api/profile/setup
@@ -39,10 +41,47 @@ export const setupProfile = async (req, res) => {
       });
     }
 
+    // Generate workout plan from RAG
+    const ragResponse = await axios.post(
+      "http://127.0.0.1:8000/generate_plan",
+      { age, height, weight, targetWeight, fitnessGoal }
+    );
+
+    if (!ragResponse.data.success || !ragResponse.data.plan) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to generate workout plan",
+      });
+    }
+
+    // Parse RAG plan safely
+    let parsedPlan;
+    try {
+      parsedPlan = JSON.parse(ragResponse.data.plan);
+    } catch (err) {
+      console.error("Invalid JSON from RAG:", err);
+      return res.status(500).json({
+        success: false,
+        message: "Invalid workout format received",
+      });
+    }
+
+    // Save workout plan (upsert so re-setup replaces old plan)
+    await Workout.findOneAndUpdate(
+      { userId: user._id },
+      { userId: user._id, ...parsedPlan },
+      { upsert: true, new: true }
+    );
+
+    console.log("Workout plan saved for user:", user._id);
+
+    // Send single response with user data and plan
     res.json({
       success: true,
-      data: user
+      data: user,
+      plan: parsedPlan,
     });
+
   } catch (error) {
     console.error('Profile setup error:', error);
     res.status(500).json({ 
@@ -50,6 +89,8 @@ export const setupProfile = async (req, res) => {
       message: 'Server error during profile setup' 
     });
   }
+
+  
 };
 
 // @desc    Get user profile
@@ -68,7 +109,10 @@ export const getProfile = async (req, res) => {
 
     res.json({
       success: true,
-      data: user
+      data: {
+        ...user.toObject(),
+        goal: user.fitnessGoal,  // frontend reads userData.goal
+      }
     });
   } catch (error) {
     console.error('Get profile error:', error);
@@ -87,15 +131,15 @@ export const updateProfile = async (req, res) => {
     const { name, email, age, gender, height, weight, targetWeight, goal, profileImage } = req.body;
 
     const updateData = {};
-    if (name) updateData.fullName = name;
-    if (email) updateData.email = email;
-    if (age) updateData.age = age;
-    if (gender) updateData.gender = gender;
-    if (height) updateData.height = height;
-    if (weight) updateData.weight = weight;
-    if (targetWeight) updateData.targetWeight = targetWeight;
-    if (goal) updateData.fitnessGoal = goal;
-    if (profileImage !== undefined) updateData.profileImage = profileImage;
+    if (name)                      { updateData.name = name; updateData.fullName = name; }
+    if (email)                       updateData.email = email;
+    if (age !== undefined && age !== '') updateData.age = age;
+    if (gender)                      updateData.gender = gender;
+    if (height !== undefined && height !== '') updateData.height = height;
+    if (weight !== undefined && weight !== '') updateData.weight = weight;
+    if (targetWeight !== undefined && targetWeight !== '') updateData.targetWeight = targetWeight;
+    if (goal)                        { updateData.fitnessGoal = goal; }
+    if (profileImage !== undefined)  updateData.profileImage = profileImage;
 
     const user = await User.findByIdAndUpdate(
       req.user._id,
@@ -110,9 +154,13 @@ export const updateProfile = async (req, res) => {
       });
     }
 
+    // Return data with normalised field names the frontend expects
     res.json({
       success: true,
-      data: user
+      data: {
+        ...user.toObject(),
+        goal: user.fitnessGoal,   // frontend reads userData.goal
+      }
     });
   } catch (error) {
     console.error('Update profile error:', error);
@@ -146,6 +194,32 @@ export const deleteProfile = async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'Server error during profile deletion' 
+    });
+  }
+};
+
+export const generateReport = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    
+    if (!user) {
+      return res.status(404).json({ 
+        success: false, 
+        message: 'User not found' 
+      });
+    }
+    const Rstatus = user.report;
+
+    res.json({
+      success: true,
+      report: Rstatus
+    });
+    
+  }catch (error) {
+    console.error('Report generation error:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Server error during report generation' 
     });
   }
 };

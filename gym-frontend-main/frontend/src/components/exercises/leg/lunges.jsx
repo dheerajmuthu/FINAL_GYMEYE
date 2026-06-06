@@ -1,7 +1,7 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect } from "react";
 import PoseDetector from "../module/PoseDetector";
 
-export default function LungesTracker({ onFeedbackChange, onRepCount }) {
+export default function LungeTracker({ onFeedbackChange, onRepCount }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -11,12 +11,8 @@ export default function LungesTracker({ onFeedbackChange, onRepCount }) {
   const badFrames = useRef(0);
   const goodFrames = useRef(0);
   const currentMsg = useRef("");
-  
-  const [feedbackMessage, setFeedbackMessage] = useState("");
-  
-  // Track previous count to detect completed reps
-  const prevRcount = useRef(0);
 
+  const prevRcount = useRef(0);
   const requiredFrames = 7;
 
   useEffect(() => {
@@ -40,169 +36,81 @@ export default function LungesTracker({ onFeedbackChange, onRepCount }) {
 
         const lm = pose.getLandmarks();
 
-        if (!lm) {
-          ctx.fillStyle = "red";
-          ctx.font = "22px Arial";
-          ctx.fillText("NO PERSON DETECTED", 40, 60);
-          requestAnimationFrame(detect);
-          return;
-        }
+        if (lm) {
+          // Use right knee as the front leg for lunge tracking
+          const rightKnee = pose.calculateAngle(lm[24], lm[26], lm[28]);
+          const leftKnee  = pose.calculateAngle(lm[23], lm[25], lm[27]);
+          const torso     = pose.calculateAngle(lm[11], lm[23], lm[25]);
 
-        // ---------------- LEG ANGLES ----------------
-
-        const leftKnee = pose.calculateAngle(
-          lm[23],
-          lm[25],
-          lm[27]
-        );
-
-        const rightKnee = pose.calculateAngle(
-          lm[24],
-          lm[26],
-          lm[28]
-        );
-
-        const backAngle = pose.calculateAngle(
-          lm[24],
-          lm[12],
-          lm[11]
-        );
-
-        if (
-          leftKnee === null ||
-          rightKnee === null ||
-          backAngle === null
-        ) {
-          ctx.fillStyle = "red";
-          ctx.font = "22px Arial";
-          ctx.fillText(
-            "BODY NOT FULLY DETECTED",
-            40,
-            60
-          );
-          requestAnimationFrame(detect);
-          return;
-        }
-
-        // ---------------- RANGE MAPPING ----------------
-
-        const minAngle = 70;
-        const maxAngle = 170;
-
-        const leftRange =
-          ((leftKnee - minAngle) * (0 - 100)) /
-            (maxAngle - minAngle) +
-          100;
-
-        const rightRange =
-          ((rightKnee - minAngle) * (0 - 100)) /
-            (maxAngle - minAngle) +
-          100;
-
-        const lRange = Math.max(
-          0,
-          Math.min(100, leftRange)
-        );
-        const rRange = Math.max(
-          0,
-          Math.min(100, rightRange)
-        );
-
-        const avgRange = (lRange + rRange) / 2;
-
-        // ---------------- POSTURE CHECK ----------------
-
-        let newMsg = "";
-
-        if (backAngle < 65 || backAngle > 135) {
-          newMsg = "KEEP YOUR BACK STRAIGHT!";
-        } else if (
-          Math.abs(lRange - rRange) > 50
-        ) {
-          newMsg = "BEND BOTH LEGS!";
-        } else if (
-          leftKnee > 155 &&
-          rightKnee > 155
-        ) {
-          newMsg = "GO LOWER!";
-        }
-
-        // -------- Stability Filter --------
-
-        if (newMsg !== "") {
-          badFrames.current++;
-          goodFrames.current = 0;
-
-          if (badFrames.current >= requiredFrames) {
-            currentMsg.current = newMsg;
-            setFeedbackMessage(newMsg);
-            if (onFeedbackChange) onFeedbackChange(newMsg);
+          if (rightKnee === null || leftKnee === null || torso === null) {
+            ctx.fillStyle = "red";
+            ctx.font = "20px Arial";
+            ctx.fillText("BODY NOT FULLY DETECTED", 40, 60);
+            requestAnimationFrame(detect);
+            return;
           }
-        } else {
-          goodFrames.current++;
-          badFrames.current = 0;
 
-          if (goodFrames.current >= requiredFrames) {
-            currentMsg.current = "";
-            setFeedbackMessage("");
-            if (onFeedbackChange) onFeedbackChange("");
+          // Map front knee bend to 0–100
+          const minAngle = 70;
+          const maxAngle = 170;
+          const range = Math.max(0, Math.min(100,
+            ((rightKnee - minAngle) * (0 - 100)) / (maxAngle - minAngle) + 100
+          ));
+
+          // Posture checks
+          let newMsg = "";
+          if (torso < 60 || torso > 120) {
+            newMsg = "KEEP YOUR TORSO UPRIGHT!";
+          } else if (rightKnee < 80) {
+            newMsg = "DON'T LET KNEE PASS TOE!";
+          } else if (rightKnee > 160 && leftKnee > 160) {
+            newMsg = "LUNGE DEEPER!";
           }
-        }
 
-        // ---------------- REP COUNT ----------------
-
-        // Down
-        if (
-          avgRange >= 85 &&
-          currentMsg.current === ""
-        ) {
-          if (dir1.current === 0) {
-            rcount.current += 0.5;
-            dir1.current = 1;
+          // Stability filter
+          if (newMsg !== "") {
+            badFrames.current++;
+            goodFrames.current = 0;
+            if (badFrames.current >= requiredFrames) {
+              currentMsg.current = newMsg;
+              if (onFeedbackChange) onFeedbackChange(newMsg);
+            }
+          } else {
+            goodFrames.current++;
+            badFrames.current = 0;
+            if (goodFrames.current >= requiredFrames) {
+              currentMsg.current = "";
+              if (onFeedbackChange) onFeedbackChange("");
+            }
           }
-        }
 
-        // Up
-        if (
-          avgRange <= 10 &&
-          currentMsg.current === ""
-        ) {
-          if (dir1.current === 1) {
-            rcount.current += 0.5;
-            dir1.current = 0;
-            
-            // Check if rep completed
-            if (Math.floor(rcount.current) > Math.floor(prevRcount.current)) {
-              if (onRepCount) onRepCount(1);
-              prevRcount.current = Math.floor(rcount.current);
+          // Rep counting — down when knee bent ~90°, up when straight
+          if (range >= 90 && currentMsg.current === "") {
+            if (dir1.current === 0) {
+              rcount.current += 0.5;
+              dir1.current = 1;
+            }
+          }
+          if (range <= 15 && currentMsg.current === "") {
+            if (dir1.current === 1) {
+              rcount.current += 0.5;
+              dir1.current = 0;
+              if (Math.floor(rcount.current) > Math.floor(prevRcount.current)) {
+                if (onRepCount) onRepCount(1);
+                prevRcount.current = Math.floor(rcount.current);
+              }
             }
           }
         }
 
-        // ---------------- DISPLAY ----------------
-
-        ctx.fillStyle = "red";
+        // Display
+        ctx.fillStyle = "lime";
         ctx.font = "22px Arial";
-        ctx.fillText(
-          `Lunges: ${Math.floor(rcount.current)}`,
-          40,
-          120
-        );
-
-        ctx.fillStyle = "yellow";
-        ctx.fillText(
-          `Depth: ${Math.floor(avgRange)}%`,
-          40,
-          160
-        );
+        ctx.fillText(`Lunges: ${Math.floor(rcount.current)}`, 40, 120);
 
         if (currentMsg.current !== "") {
           ctx.fillStyle = "red";
-          ctx.fillText(
-            currentMsg.current,
-            40,
-            60
-          );
+          ctx.fillText(currentMsg.current, 40, 60);
         }
 
         requestAnimationFrame(detect);
@@ -214,10 +122,10 @@ export default function LungesTracker({ onFeedbackChange, onRepCount }) {
     startCamera();
 
     return () => {
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-    }
-  };
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
   }, []);
 
   return (

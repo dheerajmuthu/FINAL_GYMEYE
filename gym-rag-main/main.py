@@ -8,12 +8,14 @@ from faster_whisper import WhisperModel
 import json
 import tempfile
 from fastapi import FastAPI, WebSocket
+from fastapi import Body
+from pydantic import BaseModel
 from fastapi.websockets import WebSocketDisconnect
 import asyncio
 
 app = FastAPI()
 
-print("[READY] AI Fitness Trainer Ready!")
+print("🔥 AI Fitness Trainer Ready!")
 
 model = WhisperModel(
     "base",          # best accuracy
@@ -86,11 +88,8 @@ async def audio_ws(websocket: WebSocket):
 
                 audio_buffer = bytearray()
 
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, RuntimeError):
         pass
-
-
-@app.websocket("/ws/trainer")
 async def trainer_ws(websocket: WebSocket):
     print("🔌 Client connected to trainer websocket")
     await websocket.accept()
@@ -121,5 +120,82 @@ async def trainer_ws(websocket: WebSocket):
                         "assistantId": assistantId
                     })
             await websocket.send_json({"type": "done", "assistantId": assistantId})
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, RuntimeError):
         pass
+
+class Profile(BaseModel):
+    height: int
+    weight: float
+    targetWeight: float
+    fitnessGoal: str
+    age: int    
+
+@app.post("/generate_plan")
+async def generate_plan(profile: Profile):
+    try:
+        age = profile.age
+        height = profile.height
+        weight = profile.weight
+        target_weight = profile.targetWeight
+        fitness_goal = profile.fitnessGoal
+
+        prompt = f"""
+        You are an expert fitness coach. Your task is to create a structured weekly workout plan tailored to the user's profile and goals.
+
+        STRICT CONSTRAINTS:
+        1. Schedule workouts ONLY for Monday through Friday. Saturday and Sunday MUST be rest days.
+        2. Assign  4 exercises per workout day.
+        3. You MUST ONLY select exercises from the "Available Exercises" list provided below. Do NOT hallucinate, recommend, or include any exercises outside of this list under any circumstances.
+
+        USER PROFILE:
+        - Age: {age}
+        - Height: {height}
+        - Weight: {weight}
+        - Target Weight: {target_weight}
+        - Fitness Goal: {fitness_goal}
+
+        AVAILABLE EXERCISES:
+        mentioned in the fitness trainer's knowledge base
+
+        REQUIRED OUTPUT FORMAT:
+        You must recommend the workout plan considering the user's profile and fitness goal, while strictly adhering to the constraints. The plan MUST be formatted EXACTLY as follows, with no deviations:
+        You must return the plan exactly in the following format. Do not add any extra conversational text or formatting:
+        provide the result in JSON 
+        Return ONLY valid JSON.
+
+        The JSON must:
+        - Have days of the week as keys
+        - Have an array of exercise names as values
+        - Contain no explanations
+        - Contain no markdown
+        - Contain no extra text
+
+        Format exactly like this:
+
+        {{
+        "monday": ["Exercise1", "Exercise2","Exercise3","Exercise4"],
+        "tuesday": ["Exercise1", "Exercise2","Exercise3","Exercise4"],
+        "wednesday": ["Exercise1", "Exercise2","Exercise3","Exercise4"],
+        "thursday": ["Exercise1", "Exercise2","Exercise3","Exercise4"],
+        "friday": ["Exercise1", "Exercise2","Exercise3","Exercise4"],
+        "saturday": ["rest"],
+        "sunday": ["rest"]
+        }}
+        """
+
+        plan = await asyncio.to_thread(get_rag_answer, prompt)
+
+        print("Generated Plan:", plan)
+    
+        return {
+            "success": True,
+            "plan": plan,  
+        }
+    
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
